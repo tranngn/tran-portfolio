@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>Tran Nguyen — A Walk Around Da Nang</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#33241a; --ink-soft:#6d5138; --wood:#7a4a26; --wood-dark:#4c2c14;
+  --parch:#fff3d6; --parch2:#ffe9bd; --lantern:#d94f3d; --teal:#177e7a;
+  --sea:#1b7fa8; --gold:#e9a13b; --safe:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  --walker-h:192px; --walker-w:92px; --zone-w:146vw; --overlap:24vw; --path-h:48px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#8ec9e8;color:var(--ink);
+  font-family:"Inter",system-ui,-apple-system,sans-serif;line-height:1.6}
+button{font:inherit;cursor:pointer}
+.pix{font-family:"Silkscreen",monospace}
+
+/* ================= fixed background world =================
+   Content scrolls vertically over this; scroll progress pans the
+   world horizontally and walks the character left -> right. */
+#scene{position:fixed;inset:0;z-index:0;overflow:hidden}
+#world{position:relative;display:flex;height:100%;width:max-content;will-change:transform}
+.zone{position:relative;flex:none;width:var(--zone-w);height:100%;overflow:hidden;
+  margin-left:calc(-1 * var(--overlap));
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 var(--overlap));
+  mask-image:linear-gradient(90deg,transparent 0,#000 var(--overlap))}
+.zone:first-child{margin-left:0;-webkit-mask-image:none;mask-image:none}
+.zone .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  object-position:center bottom;image-rendering:pixelated;transform:scale(1.07);will-change:transform}
+.zone::after{content:"";position:absolute;left:0;right:0;bottom:0;height:120px;z-index:1;
+  background:linear-gradient(180deg,transparent,rgba(43,26,12,.20));pointer-events:none}
+#sky{position:absolute;inset:0;z-index:2;pointer-events:none}
+#haze{position:absolute;inset:0;z-index:3;pointer-events:none}
+#fx{position:absolute;inset:0;z-index:4;pointer-events:none;width:100%;height:100%}
+.zone .sign{position:absolute;z-index:3;bottom:calc(var(--path-h) + 66px);
+  background:linear-gradient(180deg,#8a5a30,#6d421f);color:#ffeecb;
+  border:3px solid var(--wood-dark);border-radius:8px;padding:5px 14px;
+  font-family:"Silkscreen",monospace;font-weight:700;font-size:.86rem;white-space:nowrap;
+  box-shadow:3px 4px 0 rgba(43,26,12,.4)}
+.zone .sign::after{content:"";position:absolute;left:50%;top:100%;width:8px;height:66px;
+  margin-left:-4px;background:var(--wood-dark)}
+.dishes{position:absolute;z-index:3;left:calc(var(--overlap) + 2vw);right:2vw;bottom:calc(var(--path-h) + 58px);
+  display:flex;justify-content:space-between;gap:12px;pointer-events:none}
+.dishes span{background:linear-gradient(180deg,#fff8e6,var(--parch2));color:var(--wood-dark);
+  border:3px solid var(--wood-dark);border-radius:8px;padding:4px 12px;white-space:nowrap;
+  font-family:"Silkscreen",monospace;font-weight:700;font-size:.8rem;letter-spacing:.02em;
+  box-shadow:3px 3px 0 rgba(43,26,12,.4)}
+.dishes span:nth-child(odd){transform:rotate(-2deg)}
+.dishes span:nth-child(even){transform:rotate(1.6deg) translateY(8px)}
+
+/* ================= HUD ================= */
+#hud{position:fixed;top:0;left:0;right:0;z-index:60;display:flex;align-items:flex-start;
+  justify-content:space-between;gap:10px;padding:12px 14px;pointer-events:none}
+#hud>*{pointer-events:auto}
+.plate{background:linear-gradient(180deg,#8a5a30,#6d421f);color:#ffeecb;
+  border:3px solid var(--wood-dark);border-radius:12px;
+  box-shadow:inset 0 0 0 2px rgba(255,233,189,.45),3px 4px 0 rgba(43,26,12,.45)}
+#brand{display:flex;align-items:center;gap:9px;padding:8px 14px;font-family:"Silkscreen",monospace;
+  font-weight:700;font-size:.95rem;white-space:nowrap}
+#brand .dot{width:10px;height:10px;background:var(--gold);border:2px solid var(--wood-dark);
+  transform:rotate(45deg);flex:none}
+#brand small{font-family:"Silkscreen",monospace;font-weight:400;font-size:.66rem;color:#ffd98a}
+nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+nav button{background:var(--parch);color:var(--ink);border:3px solid var(--wood-dark);
+  border-radius:999px;padding:7px 14px;font-family:"Silkscreen",monospace;font-size:.8rem;min-height:38px;
+  box-shadow:2px 3px 0 rgba(43,26,12,.5)}
+nav button:hover{background:var(--parch2)}
+nav button.on{background:var(--lantern);color:#fff}
+nav button.cta{background:var(--ink);color:#ffeecb}
+nav button.cta:hover{background:var(--lantern)}
+
+/* ================= vertical content ================= */
+main{position:relative;z-index:2}
+.stage{min-height:138vh;display:flex;align-items:center;justify-content:center;
+  padding:120px 5vw calc(var(--walker-h) + var(--path-h) + 56px)}
+.stage.first{min-height:150vh}
+.col{width:min(920px,100%);display:flex;flex-direction:column;gap:28px}
+.col.narrow{width:min(680px,100%)}
+.col.mid{width:min(780px,100%)}
+
+.panel{background:linear-gradient(180deg,#fff8e6,var(--parch));
+  border:4px solid var(--wood-dark);border-radius:16px;
+  box-shadow:inset 0 0 0 3px #eccd8f,6px 7px 0 rgba(43,26,12,.4);
+  padding:26px 28px}
+.panel h2{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:2.05rem;line-height:1.12;margin:6px 0 10px}
+.panel h2 em{font-style:italic;color:var(--lantern)}
+.kicker{font-family:"Silkscreen",monospace;font-size:.74rem;color:var(--teal);letter-spacing:.03em}
+.lede{margin:0 0 12px;font-size:.98rem}
+.lede:last-child{margin-bottom:0}
+.lede strong{color:var(--lantern)}
+
+/* intro */
+.intro .hello{display:inline-block;background:var(--ink);color:#ffd98a;
+  font-family:"Silkscreen",monospace;font-size:.72rem;padding:5px 12px;border-radius:999px}
+.intro h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(2.9rem,7vw,4.5rem);
+  line-height:1.02;margin:14px 0 10px}
+.intro h1 em{font-style:italic;color:var(--lantern)}
+.intro p{margin:0;font-size:1rem;color:#4c3823}
+.intro .go{margin-top:20px;display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 20px;
+  border:3px solid var(--wood-dark);border-radius:999px;font-weight:700;font-size:.94rem;
+  background:var(--lantern);color:#fff;text-decoration:none;box-shadow:3px 4px 0 rgba(43,26,12,.55)}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:var(--parch);color:var(--ink)}
+.btn .arr{display:inline-block;animation:nudge 1.3s ease-in-out infinite}
+@keyframes nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
+
+.edu{background:#21303e;color:#eef4f8;border:3px solid var(--wood-dark);border-radius:12px;padding:16px 18px}
+.edu .pix{font-size:.72rem;color:#ffd98a}
+.edu h3{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:1.6rem;margin:8px 0 2px}
+.edu p{margin:0;color:#c8d8e2;font-size:.9rem}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.stat{background:#fffdf4;border:3px solid var(--wood-dark);border-radius:12px;padding:13px 14px;
+  box-shadow:3px 3px 0 rgba(43,26,12,.35)}
+.stat b{display:block;font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:2.1rem;line-height:1;color:var(--sea)}
+.stat span{font-size:.82rem;color:var(--ink-soft)}
+
+/* wooden heading board */
+.board{width:min(430px,100%);background:linear-gradient(180deg,#96622f,#71431d);color:#ffeecb;
+  border:4px solid var(--wood-dark);border-radius:14px;padding:22px 24px;
+  box-shadow:inset 0 0 0 3px rgba(255,233,189,.4),6px 7px 0 rgba(43,26,12,.45)}
+.board .kicker{color:#ffd98a}
+.board h2{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:2.35rem;line-height:1.1;margin:8px 0 8px}
+.board h2 em{font-style:italic;color:#ffd98a}
+.board p{margin:0;font-size:.94rem;color:#f6e3c2}
+
+/* job / project cards */
+.card{position:relative}
+.journey .card{width:min(640px,100%)}
+.journey .card:nth-of-type(even){align-self:flex-end}
+.card .when{font-family:"Silkscreen",monospace;font-size:.74rem;color:var(--teal)}
+.card h3{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:1.55rem;line-height:1.15;margin:4px 0 6px}
+.card h3 span{color:var(--ink-soft);font-size:1.12rem}
+.card p{margin:0;font-size:.93rem;color:#46321f}
+.card p b{color:var(--lantern)}
+.card .no{font-family:"Silkscreen",monospace;font-size:.78rem;color:var(--gold);
+  -webkit-text-stroke:.4px var(--wood-dark)}
+.card .pair{font-family:"Silkscreen",monospace;font-size:.7rem;color:var(--teal);margin-top:2px}
+.tags{margin-top:13px;display:flex;flex-wrap:wrap;gap:7px}
+.tagchip{font-family:"Silkscreen",monospace;font-size:.68rem;background:#f3e0b8;
+  border:2px solid #d9bd85;padding:2px 9px;border-radius:999px}
+.status{position:absolute;top:18px;right:18px;font-family:"Silkscreen",monospace;font-size:.66rem;
+  padding:3px 10px;border-radius:999px;border:2.5px solid var(--wood-dark)}
+.status.live{background:#d9f0dc}.status.cooking{background:#ffe9c4}.status.idea{background:#e3ecf7}
+.card.soon{background:rgba(255,243,214,.88);border-style:dashed;box-shadow:none}
+.card.soon h3{color:var(--ink-soft)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+.grid .card.soon{grid-column:1/-1}
+
+/* skills */
+.skillrow{padding:14px 0;border-bottom:3px dashed #dcc493}
+.skillrow:first-of-type{padding-top:2px}
+.skillrow:last-child{border-bottom:none;padding-bottom:2px}
+.skillrow h3{margin:0 0 9px;font-size:.98rem}
+.skillrow h3 small{font-family:"Silkscreen",monospace;font-weight:400;font-size:.68rem;color:var(--teal);margin-left:8px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{background:#fffdf4;border:2.5px solid var(--wood-dark);border-radius:999px;
+  padding:4px 12px;font-size:.85rem;font-weight:500;box-shadow:2px 2px 0 rgba(43,26,12,.4)}
+.chip.hot{background:#ffe9c4}
+
+/* hobbies */
+.loves{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.loves .chip{background:#fdeee9}
+
+/* gallery */
+.frames{display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+.frame{margin:0;background:#fffdf7;border:3.5px solid var(--wood-dark);
+  border-radius:10px;padding:11px 11px 13px;box-shadow:5px 6px 0 rgba(43,26,12,.45);
+  cursor:pointer;text-align:left;color:inherit;transition:transform .18s ease}
+.frame:nth-of-type(odd){transform:rotate(-1.4deg)}
+.frame:nth-of-type(even){transform:rotate(1.2deg)}
+.frame:hover{transform:rotate(0) translateY(-5px)}
+.frame .slot{position:relative;border:2.5px dashed #c9ae83;border-radius:6px;
+  background:repeating-linear-gradient(45deg,#fbf3e2 0 14px,#f6ead2 14px 28px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  color:var(--ink-soft);overflow:hidden;aspect-ratio:4/5}
+.frame .slot svg{width:32px;height:32px;opacity:.75}
+.frame .slot .hint{font-family:"Silkscreen",monospace;font-size:.68rem;text-align:center;padding:0 10px}
+.frame .slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.frame .slot.filled{border-style:solid;border-color:var(--wood-dark)}
+.frame figcaption{margin-top:10px;font-family:"Instrument Serif",Georgia,serif;font-size:1.2rem}
+.frame .sub{font-family:"Silkscreen",monospace;font-size:.66rem;color:var(--ink-soft)}
+.frame input{display:none}
+
+/* finale */
+.finale-panel{text-align:center}
+.finale-panel h2{font-size:clamp(2.3rem,5.2vw,3.3rem)}
+.contact{display:flex;flex-wrap:wrap;gap:11px;justify-content:center;margin-top:20px}
+.contact a{display:inline-flex;align-items:center;min-height:46px;padding:10px 20px;
+  border:3px solid var(--wood-dark);border-radius:999px;font-weight:700;font-size:.93rem;
+  background:#fffdf4;color:var(--ink);text-decoration:none;box-shadow:3px 4px 0 rgba(43,26,12,.5)}
+.contact a:hover{background:#ffe9c4}
+.contact a.main{background:var(--lantern);color:#fff}
+.finale-panel .foot{margin:18px 0 0;font-family:"Silkscreen",monospace;font-size:.68rem;color:var(--ink-soft)}
+
+/* reveal */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .55s ease,transform .55s ease}
+.reveal.in{opacity:1;transform:none}
+.frame.reveal.in:nth-of-type(odd){transform:rotate(-1.4deg)}
+.frame.reveal.in:nth-of-type(even){transform:rotate(1.2deg)}
+
+/* ================= path + walker (foreground) ================= */
+#path{position:fixed;left:0;right:0;bottom:0;z-index:40;pointer-events:none;
+  height:calc(var(--path-h) + var(--safe));
+  border-top:5px solid #3f7a34;
+  background:
+    repeating-linear-gradient(90deg,rgba(43,26,12,.28) 0 4px,transparent 4px 56px),
+    repeating-linear-gradient(0deg,rgba(43,26,12,.22) 0 3px,transparent 3px 22px),
+    linear-gradient(180deg,#c98d54,#a96f3c 55%,#8a5727);
+  background-position-x:0}
+#path::before{content:"";position:absolute;left:0;right:0;top:-13px;height:9px;
+  background:repeating-linear-gradient(90deg,#4c9440 0 14px,transparent 14px 30px,#5da84e 30px 40px,transparent 40px 58px)}
+#walker{position:fixed;z-index:50;left:0;bottom:calc(var(--path-h) - 16px + var(--safe));
+  background:none;border:none;padding:0;width:var(--walker-w);will-change:transform}
+#walker .body{position:relative;transform-origin:50% 100%;will-change:transform}
+#walker .sprite{width:var(--walker-w);height:var(--walker-h);display:block;
+  background-image:url('');background-repeat:no-repeat;
+  background-size:calc(var(--walker-w)*5) var(--walker-h);background-position:0 0;
+  image-rendering:pixelated;filter:drop-shadow(0 4px 0 rgba(43,26,12,.25))}
+#walker .shadow{position:absolute;left:16%;right:16%;bottom:-5px;height:12px;border-radius:50%;
+  background:rgba(43,26,12,.32);filter:blur(2px)}
+#bubble{position:absolute;bottom:calc(100% + 10px);left:50%;width:max-content;
+  max-width:min(250px,64vw);background:#fffdf7;border:3px solid var(--wood-dark);
+  border-radius:14px;padding:9px 14px;font-size:.88rem;font-weight:500;line-height:1.45;
+  box-shadow:3px 4px 0 rgba(43,26,12,.5);opacity:0;pointer-events:none;text-align:center;
+  transform:translateX(-50%) scale(.9);transition:opacity .25s ease}
+#bubble::after{content:"";position:absolute;left:50%;bottom:-9px;width:13px;height:13px;
+  background:#fffdf7;border-right:3px solid var(--wood-dark);border-bottom:3px solid var(--wood-dark);
+  transform:translateX(-50%) rotate(45deg)}
+#bubble.show{opacity:1}
+
+/* progress trail + where + hint */
+#trail{position:fixed;z-index:55;left:50%;transform:translateX(-50%);
+  bottom:calc(var(--safe) + 15px);width:min(520px,44vw);
+  display:flex;align-items:center;justify-content:space-between}
+#trail::before{content:"";position:absolute;left:8px;right:8px;top:50%;height:5px;margin-top:-2.5px;
+  background:rgba(255,243,214,.55);border:2px solid rgba(76,44,20,.65);border-radius:99px}
+#trail .fill{position:absolute;left:8px;top:50%;height:5px;margin-top:-2.5px;width:0;
+  background:var(--gold);border-radius:99px}
+#trail button{position:relative;width:17px;height:17px;border-radius:50%;flex:none;
+  background:var(--parch);border:3px solid var(--wood-dark);padding:0}
+#trail button.on{background:var(--lantern);transform:scale(1.25)}
+#where{position:fixed;z-index:45;left:14px;
+  bottom:calc(var(--safe) + 9px);
+  background:rgba(51,36,26,.9);color:#ffe9c4;font-family:"Silkscreen",monospace;
+  font-size:.7rem;padding:6px 12px;border-radius:999px;pointer-events:none;white-space:nowrap}
+#hint{position:fixed;z-index:45;right:14px;bottom:calc(var(--safe) + 6px);
+  background:rgba(255,243,214,.94);border:3px solid var(--wood-dark);color:var(--ink);
+  font-family:"Silkscreen",monospace;font-size:.78rem;padding:7px 14px;border-radius:999px;pointer-events:none;
+  box-shadow:3px 3px 0 rgba(43,26,12,.45);transition:opacity .5s ease;white-space:nowrap}
+#hint.gone{opacity:0}
+
+@media (prefers-reduced-motion:reduce){
+  .reveal{opacity:1;transform:none;transition:none}
+  .intro .go .arr{animation:none}
+  #bubble{transition:none}
+}
+@media (max-width:860px){
+  :root{--walker-h:136px;--walker-w:65px}
+  :root{--zone-w:190vw; --overlap:25vw}
+  #hud{flex-direction:column;align-items:stretch;gap:8px;padding:10px 12px}
+  #brand{align-self:flex-start;padding:7px 12px}
+  #brand small{display:none}
+  nav{flex-wrap:wrap;justify-content:flex-start}
+  nav button{padding:6px 12px;font-size:.74rem;min-height:36px;flex:none}
+  .stage{min-height:128vh;padding:168px 5vw calc(var(--walker-h) + var(--path-h) + 48px)}
+  .panel{padding:20px}
+  .grid{grid-template-columns:1fr}
+  .frames{grid-template-columns:1fr 1fr;gap:18px}
+  .stats{grid-template-columns:1fr 1fr}
+  #trail{left:14px;transform:none;width:40vw}
+  #where{display:none}
+  .zone .sign{font-size:.8rem}
+  .dishes span{font-size:.7rem;padding:3px 8px}
+}
+@media (max-height:620px){
+  :root{--walker-h:136px;--walker-w:65px}
+}
+</style>
+</head>
+<body>
+
+<!-- fixed background world: pans horizontally as the page scrolls down -->
+<div id="scene" aria-hidden="true">
+<div id="world">
+  <div class="zone">
+    <img class="bg" src="" data-asset="bg1-beach" alt="">
+    <span class="sign" style="left:calc(var(--overlap) + 13vw)">My Khe Beach</span>
+    <span class="sign" style="right:8vw">Son Tra Mountain</span>
+  </div>
+  <div class="zone">
+    <img class="bg" src="" data-asset="bg2-bridges" alt="">
+    <span class="sign" style="left:calc(var(--overlap) + 5vw)">Dragon Bridge</span>
+    <span class="sign" style="right:8vw">Han River Bridge</span>
+  </div>
+  <div class="zone">
+    <img class="bg" src="" data-asset="bg3-sunwheel" alt="">
+    <span class="sign" style="left:calc(var(--overlap) + 4vw)">Marble Mountains</span>
+    <span class="sign" style="right:7vw">Sun Wheel</span>
+  </div>
+  <div class="zone">
+    <img class="bg" src="" data-asset="bg4-foodstalls" alt="">
+    <div class="dishes">
+      <span>MI QUANG</span><span>BUN CHA CA</span><span>CAO LAU</span><span>CHE BAP</span>
+      <span>BANH TRANG</span><span>BANH MI CART</span><span>PLASTIC-STOOL COFFEE</span><span>NIGHT MARKET</span>
+    </div>
+  </div>
+  <div class="zone">
+    <img class="bg" src="" data-asset="bg5-bana" alt="">
+    <span class="sign" style="left:calc(var(--overlap) + 4vw)">Golden Bridge — Ba Na Hills</span>
+  </div>
+  <div class="zone">
+    <img class="bg" src="" data-asset="bg6-hoian" alt="">
+    <span class="sign" style="right:7vw">Japanese Covered Bridge</span>
+  </div>
+  <div class="zone">
+    <img class="bg" src="" data-asset="bg7-dragonfire" alt="">
+    <span class="sign" style="left:calc(var(--overlap) + 4vw)">Dragon Bridge · 9:00 PM</span>
+  </div>
+</div>
+<div id="sky"></div>
+<div id="haze"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+</div>
+
+<header id="hud">
+  <button class="plate" id="brand" data-go="about" aria-label="Back to the start of the map">
+    <span class="dot"></span>Tran Nguyen <small>DA NANG → THE WORLD</small>
+  </button>
+  <nav aria-label="Stages">
+    <button data-go="about">Beach</button>
+    <button data-go="experience">Journey</button>
+    <button data-go="skills">Skills</button>
+    <button data-go="projects">Projects</button>
+    <button data-go="gallery">Gallery</button>
+    <button class="cta" data-go="contact">Contact</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- 1 · BEACH · MORNING -->
+  <section class="stage first" id="about" data-where="My Khe Beach · morning"
+    data-say="Hi! I'm Tran — walk with me around Da Nang, from morning to night!">
+    <div class="col narrow">
+      <div class="panel intro reveal">
+        <span class="hello">software engineer · born in Da Nang</span>
+        <h1>Hi there,<br>I'm <em>Tran.</em></h1>
+        <p>I build software at large scale — and I'm still the Da Nang girl who loves the beach, street food, and the bridges back home. Today I'll walk you around my city, from the early-morning beach to the Dragon Bridge breathing fire at night.</p>
+        <div class="go">
+          <button class="btn" data-go="experience">Let's go <span class="arr">↓</span></button>
+          <button class="btn ghost" data-go="contact">Skip to contact</button>
+        </div>
+      </div>
+      <div class="panel reveal">
+        <span class="kicker">01 · ABOUT</span>
+        <h2>Da Nang roots, <em>reaching for the world</em></h2>
+        <p class="lede">I'm <strong>Tran Nguyen</strong>, born in Da Nang, Vietnam, now studying Computer Science at <strong>Lehigh University</strong> (expected May 2027). Three internships at <strong>Amazon Web Services</strong> taught me how to build systems that handle tens of billions of records — and Da Nang taught me to build things that <strong>help real people</strong>.</p>
+        <p class="lede">In 2021 I founded <strong>BlissKidz</strong>, a charity for children facing hardship. I believe the best software is software anyone can use — even a kid in the mountains with no internet.</p>
+      </div>
+      <div class="panel reveal">
+        <div class="edu">
+          <span class="pix">EDUCATION</span>
+          <h3>Lehigh University</h3>
+          <p>B.S. Computer Science · Expected May 2027<br>Bethlehem, Pennsylvania, USA</p>
+        </div>
+        <div class="stats">
+          <div class="stat"><b>3×</b><span>Software Engineer internships at AWS</span></div>
+          <div class="stat"><b>20+</b><span>charity projects with BlissKidz</span></div>
+          <div class="stat"><b>$10k+</b><span>raised for children in need</span></div>
+          <div class="stat"><b>100+</b><span>kids learned origami through an offline app</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · BRIDGES · AFTERNOON -->
+  <section class="stage" id="experience" data-where="Dragon Bridge → Han River Bridge · afternoon"
+    data-say="Past the Dragon Bridge, then the Han River Bridge — Vietnam's first swing bridge!">
+    <div class="col journey">
+      <div class="board reveal">
+        <span class="kicker">02 · JOURNEY</span>
+        <h2>The bridges <em>I've crossed</em></h2>
+        <p>From dashboards in Saigon to cloud infrastructure in Seattle — every stop, another bridge.</p>
+      </div>
+      <article class="panel card reveal">
+        <div class="when">2026 · Seattle</div>
+        <h3>Software Engineer Intern <span>· Amazon Web Services</span></h3>
+        <p>Interned at AWS (EBS Snapshots): built cloud-infrastructure automation with AWS CDK and serverless services, cutting manual work in storage operations.</p>
+      </article>
+      <article class="panel card reveal">
+        <div class="when">08/2025 — 11/2025</div>
+        <h3>Software Engineer Intern <span>· Amazon Web Services</span></h3>
+        <p>Optimized the storage-management workflow for unused EBS snapshots: merged two workflows and added parallel database sharding with Java Spring Boot — <b>50% faster</b>, with <b>60%</b> shorter end-to-end runtime. Upgraded JDK 8 → 17 in the production pipeline, cutting deployment time by 30%.</p>
+      </article>
+      <article class="panel card reveal">
+        <div class="when">05/2025 — 08/2025</div>
+        <h3>Software Engineer Intern <span>· Amazon Web Services</span></h3>
+        <p>Redesigned the Excluder workflow processing <b>~20 billion records</b> across 5 regions: moved the Garbage Collector from Hadoop to Spark/EMR and added Java caching — <b>80%</b> simpler, <b>40–50%</b> lower runtime, and 25% higher throughput from executor, parallelism, and shuffle tuning.</p>
+      </article>
+      <article class="panel card reveal">
+        <div class="when">08/2024 — 12/2024</div>
+        <h3>Software Engineer Intern <span>· OTguided Inc</span></h3>
+        <p>Full-stack React + Node.js + Firebase for internal operations, with a real-time multi-user recruiting module. Migrated 1,000+ job postings and profiles from spreadsheets to Cloud Firestore — <b>40%</b> faster retrieval.</p>
+      </article>
+      <article class="panel card reveal">
+        <div class="when">05/2024 — 08/2024 · Vietnam</div>
+        <h3>Software Engineer Intern <span>· YeaH1 Group Corporation</span></h3>
+        <p>Media &amp; revenue effectiveness dashboards with BigQuery + JavaScript + React over <b>300,000+ records</b>. Trained an LSTM model on Google Vertex AI to predict trending content, reaching <b>65% calibrated confidence</b>.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- 3 · MARBLE MOUNTAINS + SUN WHEEL · LATE AFTERNOON -->
+  <section class="stage" id="skills" data-where="Marble Mountains · Sun Wheel · late afternoon"
+    data-say="Marble Mountains on the left, the Sun Wheel on the right — come peek at my toolbox.">
+    <div class="col mid">
+      <div class="board reveal">
+        <span class="kicker">03 · SKILLS</span>
+        <h2>My <em>toolbox</em></h2>
+        <p>Hiking takes good shoes; coding takes the right tools. Here's what I use every day.</p>
+      </div>
+      <div class="panel reveal">
+        <div class="skillrow">
+          <h3>Languages<small>WHAT I SPEAK</small></h3>
+          <div class="chips"><span class="chip hot">Java</span><span class="chip hot">Python</span><span class="chip">C++</span><span class="chip">JavaScript</span><span class="chip">TypeScript</span><span class="chip">SQL</span><span class="chip">Swift</span><span class="chip">Dart</span><span class="chip">R</span><span class="chip">C#</span></div>
+        </div>
+        <div class="skillrow">
+          <h3>Frameworks<small>WHAT I BUILD WITH</small></h3>
+          <div class="chips"><span class="chip hot">Spring Boot</span><span class="chip hot">React</span><span class="chip">Next.js</span><span class="chip">Node.js</span><span class="chip">Spark</span><span class="chip">Hadoop</span><span class="chip">Flutter</span><span class="chip">React Native</span><span class="chip">SwiftUI</span><span class="chip">OpenCV</span><span class="chip">PyTorch</span><span class="chip">TensorFlow</span></div>
+        </div>
+        <div class="skillrow">
+          <h3>Cloud &amp; tools<small>WHERE IT RUNS</small></h3>
+          <div class="chips"><span class="chip hot">AWS CDK</span><span class="chip">Lambda</span><span class="chip">Step Functions</span><span class="chip">SQS / SNS</span><span class="chip">EC2 · S3 · IAM</span><span class="chip">EMR</span><span class="chip">GCP Vertex AI</span><span class="chip">PostgreSQL</span><span class="chip">Firebase</span><span class="chip">MongoDB</span><span class="chip">Git</span><span class="chip">Figma</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · STREET FOOD · DUSK -->
+  <section class="stage" id="projects" data-where="Street-food alley · dusk"
+    data-say="Time to eat! Every project of mine is a dish — which stall first?">
+    <div class="col">
+      <div class="board reveal">
+        <span class="kicker">04 · PROJECTS</span>
+        <h2>My project <em>menu</em></h2>
+        <p>Some dishes are already on the table; some are still cooking.</p>
+      </div>
+      <div class="grid">
+        <article class="panel card reveal">
+          <span class="status live">served</span>
+          <span class="no">No.01</span>
+          <h3>BlissKidz</h3>
+          <div class="pair">pairs with: sweet chè bắp</div>
+          <p style="margin-top:8px">The charity I founded in 2021: 20+ projects and $10,000+ raised for children in need. Plus an offline JavaScript origami app that helped 100+ kids in the mountains learn paper folding with no internet.</p>
+          <div class="tags"><span class="tagchip">non-profit</span><span class="tagchip">JavaScript</span><span class="tagchip">offline-first</span></div>
+        </article>
+        <article class="panel card reveal">
+          <span class="status cooking">cooking</span>
+          <span class="no">No.02</span>
+          <h3>CollegeAppBuddy</h3>
+          <div class="pair">pairs with: rich mì Quảng</div>
+          <p style="margin-top:8px">An app helping Vietnamese students in grades 9–12 pick U.S. colleges that fit both their ability and their budget: profile gap analysis against official data (College Scorecard, IPEDS, Common Data Set) for 257 schools, a month-by-month plan, and deadline reminders for parents too. No admit-chance guessing — just real data.</p>
+          <div class="tags"><span class="tagchip">React + TypeScript</span><span class="tagchip">NestJS</span><span class="tagchip">PostgreSQL</span><span class="tagchip">LLM</span></div>
+        </article>
+        <article class="panel card reveal">
+          <span class="status cooking">simmering</span>
+          <span class="no">No.03</span>
+          <h3>Da Nang Street-Food Map</h3>
+          <div class="pair">pairs with: sidewalk bún chả cá</div>
+          <p style="margin-top:8px">A nonprofit map pinning street vendors, small motorbike-repair shops, and other modest livelihoods in Da Nang — so anyone passing by can support the right person, in the right place.</p>
+          <div class="tags"><span class="tagchip">community</span><span class="tagchip">maps</span><span class="tagchip">Da Nang</span></div>
+        </article>
+        <article class="panel card reveal">
+          <span class="status idea">concept</span>
+          <span class="no">No.04</span>
+          <h3>Northstar</h3>
+          <div class="pair">pairs with: plastic-stool coffee</div>
+          <p style="margin-top:8px">An AI career plan for CS students: a week-by-week path through applications, coding prep, interviews, networking, and portfolio — adapting to real outcomes, with sponsor and OPT-timeline filters for international students.</p>
+          <div class="tags"><span class="tagchip">AI product</span><span class="tagchip">career</span><span class="tagchip">Lehigh AI Challenge</span></div>
+        </article>
+        <article class="panel card soon reveal">
+          <span class="no">No.05 +</span>
+          <h3>Still cooking more…</h3>
+          <div class="pair">pairs with: pork rice-paper rolls</div>
+          <p style="margin-top:8px">I'm still building more personal projects. Come back soon — the kitchen is always fired up.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · BA NA · SUNSET -->
+  <section class="stage" id="bana" data-where="Golden Bridge · Ba Na Hills · sunset"
+    data-say="Let's catch the sunset on the Golden Bridge — this part is life outside code.">
+    <div class="col narrow">
+      <div class="board reveal">
+        <span class="kicker">05 · OFF THE CLOCK</span>
+        <h2>Sunset above <em>a sea of clouds</em></h2>
+        <p>After code, I'm at the beach, up a mountain, or wandering the old town with my camera.</p>
+      </div>
+      <div class="panel reveal">
+        <h2 style="font-size:1.7rem">Things I love…</h2>
+        <div class="loves" style="margin-top:4px">
+          <span class="chip">📷 photography</span>
+          <span class="chip">🏮 wandering Hoi An</span>
+          <span class="chip">🍜 Da Nang street food</span>
+          <span class="chip">🦢 folding origami</span>
+          <span class="chip">🌊 morning beach</span>
+          <span class="chip">💛 volunteering</span>
+          <span class="chip">🧩 pixel art</span>
+          <span class="chip">🎮 farming games</span>
+        </div>
+        <p class="lede" style="margin-top:16px">A little further is Hoi An lighting up — where I'll hang photos I took myself.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · HOI AN · NIGHT -->
+  <section class="stage" id="gallery" data-where="Hoi An Old Town · Japanese Covered Bridge · night"
+    data-say="Hoi An is lit up, and the Japanese Covered Bridge is at the end of the street — these frames are waiting for my real photos!">
+    <div class="col">
+      <div class="board reveal">
+        <span class="kicker">06 · ART GALLERY</span>
+        <h2>A corner <em>of my own</em></h2>
+        <p>These frames are waiting for my photographs. Tap a frame to preview one of your own photos in it — my real photos will be added later.</p>
+      </div>
+      <div class="frames" id="galleryGrid"><!-- frames injected by JS --></div>
+    </div>
+  </section>
+
+  <!-- 7 · DRAGON BRIDGE AT NIGHT · FINALE -->
+  <section class="stage" id="contact" data-where="Dragon Bridge breathing fire · night"
+    data-say="Back at the Dragon Bridge just in time for the fire show! Thanks for walking with me all day.">
+    <div class="col narrow">
+      <div class="panel finale-panel reveal">
+        <span class="kicker">07 · FINAL STOP — DRAGON BRIDGE FIRE SHOW</span>
+        <h2>See you on <em>the other side of the bridge</em></h2>
+        <p class="lede">Got a product to build, an opportunity to share, or just want to ask which mì Quảng spot in Da Nang is best? Send me a message.</p>
+        <div class="contact">
+          <a class="main" href="mailto:tranngn05@gmail.com">✉ tranngn05@gmail.com</a>
+          <a href="https://github.com/nglbtran" target="_blank" rel="noopener">GitHub · nglbtran</a>
+          <a href="https://linkedin.com/in/trnngn" target="_blank" rel="noopener">LinkedIn · trnngn</a>
+        </div>
+        <p class="foot">Tran Nguyen ✦ Da Nang → Bethlehem → Seattle · drawn in pixels, built with love for home</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div id="path" aria-hidden="true"></div>
+<button id="walker" aria-label="Say hi to Tran">
+  <span id="bubble" aria-hidden="true"></span>
+  <span class="body" id="walkerBody" style="display:block">
+    <span class="sprite" id="sprite" aria-hidden="true"></span>
+  </span>
+  <span class="shadow"></span>
+</button>
+<div id="where" aria-hidden="true">My Khe Beach · morning</div>
+<div id="trail" aria-label="Journey progress"><span class="fill" id="trailFill"></span></div>
+<div id="hint">Scroll down to walk ↓</div>
+
+<script src="assets/sprite.js"></script>
+<script src="assets/bg1-beach.js"></script>
+<script src="assets/bg2-bridges.js"></script>
+<script src="assets/bg3-sunwheel.js"></script>
+<script src="assets/bg4-foodstalls.js"></script>
+<script src="assets/bg5-bana.js"></script>
+<script src="assets/bg6-hoian.js"></script>
+<script src="assets/bg7-dragonfire.js"></script>
+<script>
+document.querySelectorAll('img[data-asset]').forEach(function(im){im.src=window.__ASSETS[im.dataset.asset];});
+var sp=document.querySelector('#walker .sprite'); if(sp) sp.style.backgroundImage='url('+window.__ASSETS['sprite']+')';
+</script>
+<script>
+(function(){
+  var world=document.getElementById('world'),
+      sky=document.getElementById('sky'),
+      haze=document.getElementById('haze'),
+      fx=document.getElementById('fx'),
+      walker=document.getElementById('walker'),
+      body=document.getElementById('walkerBody'),
+      sprite=document.getElementById('sprite'),
+      bubble=document.getElementById('bubble'),
+      where=document.getElementById('where'),
+      hint=document.getElementById('hint'),
+      path=document.getElementById('path'),
+      trail=document.getElementById('trail'),
+      fill=document.getElementById('trailFill');
+  var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var sections=[].slice.call(document.querySelectorAll('.stage'));
+  var zones=[].slice.call(document.querySelectorAll('.zone'));
+  var navBtns=[].slice.call(document.querySelectorAll('nav button[data-go]'));
+
+  /* ---- geometry: section centers <-> background zone centers ---- */
+  var anchors=[], maxScroll=1, maxX=0;
+  function measure(){
+    var vw=window.innerWidth, vh=window.innerHeight;
+    maxX=Math.max(0, world.offsetWidth-vw);
+    maxScroll=Math.max(1, document.documentElement.scrollHeight-vh);
+    anchors=sections.map(function(s,i){
+      return {
+        sy:s.offsetTop+s.offsetHeight/2-vh/2,
+        wx:Math.min(maxX, Math.max(0,
+          zones[i].offsetLeft+zones[i].offsetWidth/2-vw/2))
+      };
+    });
+  }
+  function worldXAt(y){
+    if(y<=anchors[0].sy) return anchors[0].wx;
+    for(var i=1;i<anchors.length;i++){
+      if(y<=anchors[i].sy){
+        var a=anchors[i-1], b=anchors[i];
+        var t=(y-a.sy)/Math.max(1,b.sy-a.sy);
+        return a.wx+(b.wx-a.wx)*t;
+      }
+    }
+    return anchors[anchors.length-1].wx;
+  }
+  measure();
+  window.addEventListener('load',measure);
+  var resizeTimer=null;
+  window.addEventListener('resize',function(){
+    clearTimeout(resizeTimer);
+    resizeTimer=setTimeout(measure,120);
+  });
+
+  /* progress dots */
+  var dots=sections.map(function(s){
+    var b=document.createElement('button');
+    b.type='button';
+    b.setAttribute('aria-label','Go to '+s.getAttribute('data-where'));
+    b.title=s.getAttribute('data-where');
+    b.addEventListener('click',function(){ goTo(s); });
+    trail.appendChild(b);
+    return b;
+  });
+
+  function goTo(section){
+    var top=section.id==='about'?0:
+      section.offsetTop+section.offsetHeight/2-window.innerHeight/2;
+    window.scrollTo({top:Math.max(0,top),behavior:reduced?'auto':'smooth'});
+  }
+  document.querySelectorAll('[data-go]').forEach(function(el){
+    el.addEventListener('click',function(){
+      var s=document.getElementById(el.getAttribute('data-go'));
+      if(s) goTo(s);
+    });
+  });
+
+  /* speech */
+  var bubbleTimer=null;
+  function say(text,hold){
+    bubble.textContent=text;
+    bubble.classList.add('show');
+    clearTimeout(bubbleTimer);
+    bubbleTimer=setTimeout(function(){bubble.classList.remove('show')},hold||4600);
+  }
+
+  /* left/right arrows walk too; up/down/page keys scroll natively */
+  window.addEventListener('keydown',function(e){
+    if(e.target.closest&&e.target.closest('input,textarea')) return;
+    var step=window.innerHeight*0.7;
+    if(e.key==='ArrowRight'){ window.scrollBy({top:step,behavior:reduced?'auto':'smooth'}); }
+    else if(e.key==='ArrowLeft'){ window.scrollBy({top:-step,behavior:reduced?'auto':'smooth'}); }
+  });
+
+  /* sky tint ramp: morning -> afternoon -> dusk -> night */
+  var skyStops=[
+    [0.00,[255,214,150,0.00],[255,236,200,0.00]],
+    [0.30,[255,200,130,0.06],[255,220,170,0.04]],
+    [0.55,[255,150,90,0.14],[255,180,120,0.10]],
+    [0.75,[120,80,140,0.18],[255,140,90,0.14]],
+    [1.00,[16,24,64,0.34],[40,40,90,0.22]]
+  ];
+  function rgba(c){ return 'rgba('+c[0]+','+c[1]+','+c[2]+','+c[3].toFixed(3)+')'; }
+  function skyAt(p){
+    for(var i=1;i<skyStops.length;i++){
+      if(p<=skyStops[i][0]){
+        var a=skyStops[i-1], b=skyStops[i];
+        var t=(p-a[0])/(b[0]-a[0]);
+        var mix=function(u,v){ return u.map(function(n,j){ return n+(v[j]-n)*t; }); };
+        return 'linear-gradient(180deg,'+rgba(mix(a[1],b[1]))+','+rgba(mix(a[2],b[2]))+')';
+      }
+    }
+    var last=skyStops[skyStops.length-1];
+    return 'linear-gradient(180deg,'+rgba(last[1])+','+rgba(last[2])+')';
+  }
+
+  /* ---- atmosphere: haze band + petals (day) / fireflies (night) ---- */
+  var hazeStops=[
+    [0.00,[255,244,220,0.13]],[0.45,[255,226,190,0.15]],
+    [0.70,[255,170,110,0.21]],[0.88,[150,130,190,0.17]],[1.00,[90,110,180,0.15]]
+  ];
+  function hazeAt(p){
+    for(var i=1;i<hazeStops.length;i++){
+      if(p<=hazeStops[i][0]){
+        var a=hazeStops[i-1], b=hazeStops[i], t=(p-a[0])/(b[0]-a[0]);
+        var c=a[1].map(function(n,j){ return n+(b[1][j]-n)*t; });
+        var col=rgba(c), clear='rgba('+Math.round(c[0])+','+Math.round(c[1])+','+Math.round(c[2])+',0)';
+        return 'radial-gradient(120% 42% at 50% 82%,'+col+','+clear+' 70%),'+
+               'linear-gradient(180deg,'+clear+' 52%,'+col+' 82%,'+clear+' 99%)';
+      }
+    }
+    return '';
+  }
+  var fxCtx=fx.getContext('2d'), fxW=0, fxH=0;
+  function sizeFx(){
+    var dpr=Math.min(1.5,window.devicePixelRatio||1);
+    fxW=window.innerWidth; fxH=window.innerHeight;
+    fx.width=Math.round(fxW*dpr); fx.height=Math.round(fxH*dpr);
+    fxCtx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  sizeFx(); window.addEventListener('resize',sizeFx);
+  function rnd(a,b){ return a+Math.random()*(b-a); }
+  var petals=[], flies=[], i;
+  for(i=0;i<26;i++) petals.push({x:Math.random(),y:Math.random(),s:rnd(3,6.5),
+    vy:rnd(.012,.03),ph:rnd(0,6.28),rot:rnd(0,6.28),vr:rnd(-.6,.6)});
+  for(i=0;i<34;i++) flies.push({x:Math.random(),y:rnd(.45,.95),s:rnd(1.4,2.6),
+    ph:rnd(0,6.28),sp:rnd(.4,1.1)});
+  var glow=document.createElement('canvas'); glow.width=glow.height=32;
+  var gctx=glow.getContext('2d');
+  var grad=gctx.createRadialGradient(16,16,0,16,16,16);
+  grad.addColorStop(0,'rgba(255,224,150,1)');
+  grad.addColorStop(.35,'rgba(255,205,110,.55)');
+  grad.addColorStop(1,'rgba(255,205,110,0)');
+  gctx.fillStyle=grad; gctx.fillRect(0,0,32,32);
+  var lastT=0;
+  function drawFx(t,p){
+    if(reduced) return;
+    var dt=Math.min(.05,lastT?(t-lastT)/1000:.016); lastT=t;
+    fxCtx.clearRect(0,0,fxW,fxH);
+    var petalA=Math.max(0,1-p*1.7), flyA=Math.min(1,Math.max(0,(p-.52)/.3));
+    if(petalA>0.01){
+      fxCtx.fillStyle='rgba(255,183,197,'+(0.75*petalA).toFixed(3)+')';
+      petals.forEach(function(pt){
+        pt.y+=pt.vy*dt; pt.x-=0.008*dt; pt.rot+=pt.vr*dt;
+        if(pt.y>1.03){ pt.y=-0.03; pt.x=Math.random(); }
+        if(pt.x<-0.03) pt.x=1.03;
+        var x=(pt.x+Math.sin(t*0.0006+pt.ph)*0.012)*fxW, y=pt.y*fxH;
+        fxCtx.save(); fxCtx.translate(x,y); fxCtx.rotate(pt.rot);
+        fxCtx.beginPath(); fxCtx.ellipse(0,0,pt.s,pt.s*0.55,0,0,6.29); fxCtx.fill();
+        fxCtx.restore();
+      });
+    }
+    if(flyA>0.01){
+      flies.forEach(function(f){
+        var x=(f.x+Math.sin(t*0.00022*f.sp+f.ph)*0.03)*fxW;
+        var y=(f.y+Math.cos(t*0.0003*f.sp+f.ph*1.7)*0.025)*fxH;
+        var tw=0.45+0.55*Math.abs(Math.sin(t*0.0011*f.sp+f.ph));
+        fxCtx.globalAlpha=flyA*tw;
+        var r=f.s*7;
+        fxCtx.drawImage(glow,x-r,y-r,r*2,r*2);
+      });
+      fxCtx.globalAlpha=1;
+    }
+  }
+
+  /* ---- main loop ---- */
+  var displayY=window.scrollY, lastY=displayY, phase=0, dir=1, vel=0,
+      jumpT=0, current=null, frameIdx=-1, sayTimer=null;
+  function setFrame(i){
+    if(i===frameIdx) return;
+    frameIdx=i;
+    sprite.style.backgroundPositionX=(-i*sprite.clientWidth)+'px';
+  }
+  function frame(t){
+    var targetY=window.scrollY;
+    if(reduced || Math.abs(targetY-displayY)<0.05) displayY=targetY;
+    else displayY+=(targetY-displayY)*0.12;
+    var dy=displayY-lastY;
+    lastY=displayY;
+    if(Math.abs(dy)>0.4) dir=dy>0?1:-1;
+    vel=vel*0.82+dy*0.18;
+    var energy=Math.min(1,Math.abs(vel)/9);
+    var p=Math.min(1,Math.max(0,displayY/maxScroll));
+
+    /* background world pans opposite her travel, with parallax */
+    var x=worldXAt(displayY);
+    world.style.transform='translate3d('+(-x)+'px,0,0)';
+    path.style.backgroundPositionX=(-x*1.18)+'px';
+    sky.style.background=skyAt(p);
+    haze.style.background=hazeAt(p);
+    drawFx(t,p);
+    if(!reduced){
+      var vw0=window.innerWidth;
+      zones.forEach(function(z){
+        var rel=(z.offsetLeft+z.offsetWidth/2)-(x+vw0/2);
+        var tx=Math.max(-46,Math.min(46,rel*-0.03));
+        z.querySelector('.bg').style.transform='scale(1.07) translateX('+tx+'px)';
+      });
+    }
+
+    /* she herself travels from the left side of the screen to the right */
+    var vw=window.innerWidth, half=walker.clientWidth/2;
+    var minX=Math.max(half+6, vw*0.10), maxWX=Math.min(vw-half-6, vw*0.88);
+    if(maxWX<minX) maxWX=minX;
+    var walkerX=minX+(maxWX-minX)*p;
+    walker.style.transform='translate3d('+(walkerX-half)+'px,0,0)';
+
+    /* walk cycle tied to scrolling; idle when it settles */
+    phase+=Math.abs(dy)*0.045;
+    if(reduced || energy<0.06) setFrame(4);
+    else setFrame(Math.floor(phase)%4);
+
+    var bob=0,sway=0,squash=1,jump=0;
+    if(!reduced){
+      /* gentle bob synced to the leg-lift frames: highest mid-lift
+         (frames 0/2), settling as both feet plant (frames 1/3) */
+      var step=0.5+0.5*Math.cos((phase-0.5)*Math.PI);
+      bob=step*4*energy+Math.sin(t*0.0022)*1.3*(1-energy);
+      sway=Math.sin((phase-0.5)*Math.PI/2)*1.6*energy;
+      squash=1-(1-step)*0.02*energy;
+      if(jumpT>0){ jump=Math.sin(jumpT*Math.PI)*36; jumpT-=0.04; }
+    }
+    body.style.transform='translateY('+(-bob-jump)+'px) rotate('+sway+'deg) scaleX('+dir+') scaleY('+squash+')';
+
+    /* keep the speech bubble on screen near the edges */
+    var shift=Math.max(0,126-walkerX)-Math.max(0,walkerX-(vw-126));
+    bubble.style.transform='translateX(calc(-50% + '+shift+'px)) scale('+
+      (bubble.classList.contains('show')?1:.9)+')';
+
+    fill.style.width='calc('+(p*100)+'% - '+(p*16)+'px)';
+    if(window.scrollY>90) hint.classList.add('gone');
+
+    /* active stage = section crossing the viewport center */
+    var center=window.scrollY+window.innerHeight/2, active=0;
+    sections.forEach(function(s,i){
+      if(center>=s.offsetTop) active=i;
+    });
+    if(active!==current){
+      var first=current===null;
+      current=active;
+      var s=sections[active];
+      where.textContent=s.getAttribute('data-where');
+      dots.forEach(function(d,i){ d.classList.toggle('on',i===active); });
+      navBtns.forEach(function(b){ b.classList.toggle('on',b.getAttribute('data-go')===s.id); });
+      if(!first){
+        clearTimeout(sayTimer);
+        sayTimer=setTimeout(function(){
+          if(current===active) say(s.getAttribute('data-say'));
+        },420);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  setTimeout(function(){ say(sections[0].getAttribute('data-say'),5600); },650);
+
+  var lines=["Hey! I'm Tran 👋","Isn't my hometown Da Nang beautiful?",'Keep going — tonight the Dragon Bridge breathes fire!','Mì Quảng or bún chả cá? I\'ll take both.','After code, I head to the beach.'];
+  var li=0;
+  walker.addEventListener('click',function(){
+    jumpT=1; say(lines[li%lines.length],3400); li++;
+  });
+
+  /* reveal as cards scroll into view */
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  },{threshold:.15});
+  document.querySelectorAll('.reveal').forEach(function(el){ io.observe(el); });
+
+  /* gallery placeholder slots — click to preview your own photo in-session */
+  var cam='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="14" r="3.4"/></svg>';
+  var grid=document.getElementById('galleryGrid');
+  for(var i=0;i<6;i++){
+    (function(i){
+      var fig=document.createElement('figure');
+      fig.className='frame reveal';
+      fig.setAttribute('role','button');
+      fig.setAttribute('tabindex','0');
+      fig.setAttribute('aria-label','Photo frame '+(i+1)+' — tap to preview your photo here');
+      fig.innerHTML='<div class="slot">'+cam+'<span class="hint">tap to preview<br>a photo here</span></div>'+
+        '<figcaption>untitled</figcaption><span class="sub">my photo · 0'+(i+1)+'</span>'+
+        '<input type="file" accept="image/*" aria-hidden="true" tabindex="-1">';
+      var input=fig.querySelector('input'), slot=fig.querySelector('.slot');
+      function open(){ input.click(); }
+      fig.addEventListener('click',open);
+      fig.addEventListener('keydown',function(e){
+        if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(); }
+      });
+      input.addEventListener('change',function(){
+        var f=input.files&&input.files[0]; if(!f) return;
+        var url=URL.createObjectURL(f);
+        slot.innerHTML='<img alt="Preview of the photo you just picked">';
+        slot.querySelector('img').src=url;
+        slot.classList.add('filled');
+        fig.querySelector('figcaption').textContent='my photo';
+        say('Looking good! My real photos will hang here soon 📷',3600);
+      });
+      grid.appendChild(fig);
+      io.observe(fig);
+    })(i);
+  }
+  measure();
+})();
+</script>
+</body>
+</html>
