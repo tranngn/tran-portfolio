@@ -1,15 +1,11 @@
-# Tran Nguyen — A Walk Around Da Nang
+# Thank you for stopping by!
 
-Personal pixel portfolio: scroll vertically through the profile while the Da Nang
-background and character move horizontally, morning to night.
+Hi, welcome to my portfolio! I'm Tran Nguyen, a rising senior at Lehigh University ('27) majoring in Computer Science, originally from Da Nang, Vietnam. 
 
-## Run
+I've interned x4 as a Software Engineer at Amazon Web Services, working on EBS Snapshots — storage infrastructure at big scale — and previously built data and ML products at YeaH1 Group and OTguided. I'm open to new opportunities and always excited to explore more corners of the tech world. If it's new, I'm down to try it :P.
+My aspiration is to work in quantitative trading firm as a software engineer, building the low-latency, high-reliability systems where every microsecond counts. It's the direction I'm actively preparing for (finger-crossing).
 
-Open `index.html` in a browser (or serve the folder with any static server /
-GitHub Pages). Only Google Fonts load from the web.
+Outside of work, you'll probably find me hunting for new restaurants (you can find me so active on Beli ^^), solving puzzle, or chilling with a matcha in hand.
 
-## Structure
-
-- `index.html` — page markup, styles, and scroll/animation logic
-- `assets/*.js` — pixel-art backgrounds and character sprite, embedded as
-  data URIs and loaded by `index.html`
+Linkedin: https://www.linkedin.com/in/trnngn/ 
+Gmail: tranngn05@gmail.com
