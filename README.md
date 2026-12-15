@@ -7,5 +7,6 @@ My aspiration is to work in quantitative trading firm as a software engineer, bu
 
 Outside of work, you'll probably find me hunting for new restaurants (you can find me so active on Beli ^^), solving puzzle, or chilling with a matcha in hand.
 
-Linkedin: https://www.linkedin.com/in/trnngn/ 
+Linkedin: https://www.linkedin.com/in/trnngn/
+
 Gmail: tranngn05@gmail.com
